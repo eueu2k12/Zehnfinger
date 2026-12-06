@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Zehn-Finger-Schreiben</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zehn-Finger">
+<meta name="theme-color" content="#2e70c4">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{
+  --bg:#f4f8fc; --blue:#2e70c4; --blue2:#60b0ec; --text:#2c384e; --border:#bccee4;
+  --gold:#ffcd28; --shift:#78b8ff; --err:#ff7676; --good:#22964a; --vh:1vh;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;
+  -webkit-user-select:none;user-select:none;}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%;}
+body{position:fixed;top:0;left:0;right:0;bottom:0;}
+button{font-family:inherit;touch-action:manipulation;}
+#app{height:calc(var(--vh) * 100);display:flex;flex-direction:column;
+  padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);}
+
+/* Kopfzeile */
+header{flex:none;display:flex;align-items:center;gap:10px;color:#fff;
+  background:linear-gradient(90deg,var(--blue),var(--blue2));
+  padding:calc(env(safe-area-inset-top) + 8px) 18px 10px;}
+header .titles{flex:1;min-width:0}
+header h1{margin:0;font-size:26px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header p{margin:2px 0 0;font-size:14px;color:#e1f0ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbtn{flex:none;height:42px;padding:0 16px;border:0;border-radius:21px;background:#fff;color:var(--blue);
+  font-size:16px;font-weight:700;display:flex;align-items:center;gap:7px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.hbtn:active{background:#dcebff}
+
+#banner{display:none;flex:none;background:#fff3c4;border-bottom:1px solid #e8d48a;color:#5a4a10;
+  font-size:14px;padding:8px 18px;align-items:center;gap:12px}
+#banner.show{display:flex}
+#banner span{flex:1}
+#banner button{border:0;background:#e8d48a;border-radius:10px;padding:6px 12px;font-weight:700;color:#4a3c08}
+
+/* Hauptbereich */
+main{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;padding:10px 18px 0}
+#card{flex:none;position:relative;height:calc(var(--vh) * 27);min-height:170px;max-height:270px;
+  background:#fff;border:2px solid var(--border);border-radius:18px;overflow:hidden}
+
+#msg{position:absolute;top:0;left:0;right:0;bottom:0;padding:12px 22px 14px;display:flex;flex-direction:column}
+#msg h2{flex:none;margin:0 0 6px;font-size:24px;color:var(--blue);padding-right:150px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#msg .stars{position:absolute;top:10px;right:18px}
+#msg .mtext{flex:1;min-height:0;overflow:hidden;font-size:20px;line-height:1.35}
+#msg .mtext p{margin:0 0 .55em}
+
+#typing{position:absolute;top:0;left:0;right:0;bottom:0;padding:34px 20px 0;display:none}
+#typing .meta{position:absolute;top:9px;left:22px;font-size:13px;color:#8290a6}
+#typing .esc{position:absolute;bottom:8px;right:22px;font-size:13px;color:#8290a6}
+#line{text-align:center;white-space:nowrap;height:62px}
+.ch{display:inline-block;text-align:center;border-radius:8px;position:relative;
+  font-family:Menlo,"SF Mono",Consolas,"Courier New",monospace;font-weight:700;line-height:1.3;color:var(--text)}
+.ch.done{color:var(--good)}
+.ch.cur{background:var(--gold);color:#321e00}
+#typing.err .ch.cur{background:var(--err)}
+.ch.sp{color:#a9b4c6}
+.ch.sp.done{color:#9bd3ad}
+.ch.sp.cur{color:#785000}
+.ch.sp::after{content:"";position:absolute;left:14%;right:14%;bottom:18%;height:.2em;
+  border:.07em solid currentColor;border-top:0}
+#prev{margin-top:14px;text-align:center;font-family:Menlo,"SF Mono",Consolas,"Courier New",monospace;
+  font-size:20px;line-height:30px;color:#97a3b8}
+#prev div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+#hint{flex:none;min-height:40px;display:flex;align-items:center;font-size:17px;font-weight:700;color:#344e78;line-height:1.25}
+#controls{flex:none;display:flex;align-items:center;gap:10px;min-height:48px}
+.btn{height:46px;min-width:150px;padding:0 20px;border:0;border-radius:12px;color:#fff;font-size:18px;font-weight:700;
+  box-shadow:0 2px 4px rgba(0,0,0,.18)}
+.btn:active{filter:brightness(.88)}
+.btn.green{background:#38a04c}.btn.blue{background:#4678c8}
+#stats{margin-left:auto;text-align:right;font-size:15px;line-height:1.3;color:#46546a;white-space:pre-line}
+#progress{flex:none;height:10px;background:#dce4ee;border-radius:5px;overflow:hidden}
+#progress div{height:100%;width:0;background:#4caf50;border-radius:5px;transition:width .15s}
+#kb{flex:1;min-height:0}
+#kb svg,#hands svg{display:block;width:100%;height:100%}
+#hands{flex:none;height:calc(var(--vh) * 11);min-height:68px;max-height:112px}
+
+footer{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:6px 18px calc(6px + env(safe-area-inset-bottom));background:#e4ebf4;border-top:1px solid var(--border);
+  font-size:13px;color:#505c70}
+#saved{color:#22823f;font-weight:600}
+
+/* Überlagerungen */
+.overlay{position:fixed;top:0;left:0;right:0;bottom:0;z-index:10;display:none;align-items:center;justify-content:center;
+  background:rgba(30,40,60,.55);padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px)}
+.overlay.open{display:flex}
+.panel{background:#fff;border-radius:22px;width:100%;max-width:940px;max-height:100%;display:flex;flex-direction:column;
+  box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.panel .ph{display:flex;align-items:center;justify-content:space-between;padding:16px 22px 8px}
+.panel h3{margin:0;font-size:24px;color:var(--blue)}
+.panel .body{padding:6px 22px 18px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.close{height:42px;padding:0 18px;border:0;border-radius:21px;background:#e3ebf6;color:#2c4a7a;font-size:16px;font-weight:700}
+.grp{margin:14px 0 8px;font-size:15px;font-weight:700;color:#6a788e;text-transform:uppercase;letter-spacing:.04em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.lcard{display:flex;align-items:center;gap:12px;text-align:left;width:100%;min-height:62px;padding:8px 12px;border:2px solid #dbe5f2;
+  border-radius:14px;background:#fff;color:var(--text);font-size:16px}
+.lcard.cur{border-color:var(--blue);background:#eaf3ff}
+.lcard:active{background:#dcebff}
+.lcard .num{flex:none;width:32px;height:32px;border-radius:50%;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+.lcard .t{flex:1;min-width:0;font-weight:600;line-height:1.2}
+.lcard .t small{display:block;font-weight:400;color:#8290a6;font-size:12px;margin-top:2px}
+.dlgrow{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.dbtn{height:46px;padding:0 18px;border:0;border-radius:12px;background:#4678c8;color:#fff;font-size:16px;font-weight:700}
+.dbtn.red{background:#c85a50}.dbtn.green{background:#38a04c}
+#dlg p{margin:6px 0;font-size:16px;line-height:1.4}
+#code{width:100%;height:110px;border:2px solid #dbe5f2;border-radius:12px;padding:10px;font-family:Menlo,Consolas,monospace;font-size:12px;
+  -webkit-user-select:text;user-select:text;color:var(--text)}
+#dlgmsg{min-height:22px;color:#22823f;font-weight:700;font-size:15px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="titles">
+      <h1>Zehn-Finger-Schreiben</h1>
+      <p>Schritt für Schritt zum Tastatur-Profi – mit allen zehn Fingern</p>
+    </div>
+    <button type="button" tabindex="-1" class="hbtn" id="btnLessons">Lektionen</button>
+    <button type="button" tabindex="-1" class="hbtn" id="btnProgress">Fortschritt</button>
+    <button type="button" tabindex="-1" class="hbtn" id="btnFull">Vollbild</button>
+  </header>
+  <div id="banner"><span>Für den echten Vollbildmodus: Tippe in Safari auf das Teilen-Symbol und wähle „Zum Home-Bildschirm“. Danach startest du die App über ihr Symbol – ohne Browserleiste.</span><button type="button" tabindex="-1" id="bannerClose">Verstanden</button></div>
+  <main>
+    <section id="card">
+      <div id="msg"></div>
+      <div id="typing">
+        <div class="meta" id="meta"></div>
+        <div id="line"></div>
+        <div id="prev"></div>
+        <div class="esc">Esc = zurück zur Erklärung</div>
+      </div>
+    </section>
+    <div id="hint"></div>
+    <div id="controls">
+      <button type="button" tabindex="-1" class="btn green" id="btnStart">Los geht’s!</button>
+      <button type="button" tabindex="-1" class="btn blue" id="btnRestart">Abbrechen</button>
+      <button type="button" tabindex="-1" class="btn green" id="btnNext">Nächste Lektion</button>
+      <div id="stats"></div>
+    </div>
+    <div id="progress"><div id="bar"></div></div>
+    <div id="kb"></div>
+    <div id="hands"></div>
+  </main>
+  <footer>
+    <span>Version 0.2612</span>
+    <span id="saved"></span>
+    <span>Copyright by Patrick Uhle</span>
+  </footer>
+</div>
+
+<div class="overlay" id="drawer">
+  <div class="panel">
+    <div class="ph">
+      <h3>Lektionen</h3>
+      <button type="button" tabindex="-1" class="close" data-close="1">Schließen</button>
+    </div>
+    <div class="body" id="lessonList"></div>
+  </div>
+</div>
+
+<div class="overlay" id="dlg">
+  <div class="panel">
+    <div class="ph">
+      <h3>Fortschritt</h3>
+      <button type="button" tabindex="-1" class="close" data-close="1">Schließen</button>
+    </div>
+    <div class="body">
+      <p id="dlgInfo"></p>
+      <div class="dlgrow">
+        <button type="button" tabindex="-1" class="dbtn green" id="dSave">Jetzt speichern</button>
+        <button type="button" tabindex="-1" class="dbtn" id="dExport">Sicherung als Datei</button>
+        <button type="button" tabindex="-1" class="dbtn" id="dImport">Sicherung laden …</button>
+        <input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+      </div>
+      <p><b>Sicherungs-Code</b> (zum Kopieren oder zum Einfügen auf einem anderen Gerät):</p>
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+      <div class="dlgrow">
+        <button type="button" tabindex="-1" class="dbtn" id="dApply">Code übernehmen</button>
+        <button type="button" tabindex="-1" class="dbtn red" id="dReset">Alles zurücksetzen</button>
+      </div>
+      <div id="dlgmsg"></div>
+      <p style="font-size:14px;color:#6a788e">Dein Fortschritt wird nach jeder Lektion automatisch auf diesem iPad gespeichert und bleibt auch nach dem Schließen der App erhalten.</p>
+    </div>
+  </div>
+</div>
+
+<noscript><p style="padding:20px">Bitte aktiviere JavaScript, damit das Lernprogramm funktioniert.</p></noscript>
+
+<script>
+(function () {
+'use strict';
+
+var VERSION = 'Version 0.2612';
+var STORE_KEY = 'zehnfinger.fortschritt.v1';
+var BANNER_KEY = 'zehnfinger.banner.v1';
+var LESSONS = [
+ {
+  "group": "Grundreihe",
+  "gi": 0,
+  "title": "Die Grundstellung",
+  "newKeys": "fj",
+  "drills": 5,
+  "intro": "Willkommen! Setze dich gerade hin, die Füße stehen flach auf dem Boden.\nLege die linke Hand auf A S D F und die rechte Hand auf J K L Ö. Die Daumen ruhen auf der Leertaste.\nAuf F und J fühlst du kleine Erhebungen: Dort liegen die Zeigefinger. So findest du immer zurück, ohne hinzuschauen.\nHeute üben wir F und J. Schau auf die gelbe Taste und drücke sie.",
+  "lines": [],
+  "showShift": false
+ },
+ {
+  "group": "Grundreihe",
+  "gi": 0,
+  "title": "Der Mittelfinger: D und K",
+  "newKeys": "dk",
+  "drills": 5,
+  "intro": "Neben den Zeigefingern liegen die Mittelfinger. Mit dem linken Mittelfinger drückst du D, mit dem rechten K.\nSchau nicht auf deine Finger, sondern auf den Bildschirm. Nach jedem Tastendruck gehen die Finger zurück auf ihren Platz. Das ist die wichtigste Regel beim Zehn-Finger-Schreiben.",
+  "lines": [],
+  "showShift": false
+ },
+ {
+  "group": "Grundreihe",
+  "gi": 0,
+  "title": "Der Ringfinger: S und L",
+  "newKeys": "sl",
+  "drills": 5,
+  "intro": "Jetzt kommen die Ringfinger dran: links für S, rechts für L.\nDer Ringfinger ist etwas ungeschickt. Das ist ganz normal! Lass dir Zeit und tippe lieber langsam und richtig. Schnell wird es von allein.",
+  "lines": [],
+  "showShift": false
+ },
+ {
+  "group": "Grundreihe",
+  "gi": 0,
+  "title": "Die kleinen Finger: A und Ö",
+  "newKeys": "aö",
+  "drills": 4,
+  "intro": "Die kleinen Finger sind die schwächsten, deshalb brauchen sie ein bisschen Übung. Links drückt er A, rechts Ö.\nHalte die Finger locker und leicht gekrümmt, als würdest du einen kleinen Ball festhalten.",
+  "lines": [
+   "ja ja das das all all",
+   "als fall lass kalk"
+  ],
+  "showShift": false
+ },
+ {
+  "group": "Grundreihe",
+  "gi": 0,
+  "title": "Die ganze Grundreihe",
+  "newKeys": "asdfjklö",
+  "drills": 2,
+  "intro": "Prima, du kennst jetzt alle Tasten der Grundreihe: A S D F und J K L Ö.\nDiese acht Tasten sind dein Zuhause. Von hier aus erreichen deine Finger alle anderen Tasten. Denk daran: Nach jeder Taste geht der Finger wieder zurück.",
+  "lines": [
+   "das dass all als fall",
+   "fass lass kalk jaja",
+   "salsa alaaf ass dass"
+  ],
+  "showShift": false
+ },
+ {
+  "group": "Grundreihe",
+  "gi": 0,
+  "title": "Zeigefinger strecken: G und H",
+  "newKeys": "gh",
+  "drills": 3,
+  "intro": "Die Zeigefinger dürfen jetzt ein Stück zur Mitte wandern: Der linke drückt G, der rechte H.\nDanach kehren sie sofort zu F und J zurück. Die anderen Finger bleiben ruhig auf ihrem Platz.",
+  "lines": [
+   "das glas das gas",
+   "hals hass haha jagd",
+   "fahl kahl lag sag hag"
+  ],
+  "showShift": false
+ },
+ {
+  "group": "Obere Reihe",
+  "gi": 1,
+  "title": "Obere Reihe: E und I",
+  "newKeys": "ei",
+  "drills": 3,
+  "intro": "Jetzt geht es in die obere Reihe! Mit dem linken Mittelfinger greifst du nach oben zum E, mit dem rechten Mittelfinger zum I.\nStrecke nur den einen Finger aus. Die anderen bleiben in der Grundstellung. Danach geht er zurück zu D bzw. K.",
+  "lines": [
+   "die sie see eis",
+   "seid heil leid fehl",
+   "kies elfe kleid glied",
+   "sieg hilfe eile lies"
+  ],
+  "showShift": false
+ },
+ {
+  "group": "Obere Reihe",
+  "gi": 1,
+  "title": "Obere Reihe: R und U",
+  "newKeys": "ru",
+  "drills": 3,
+  "intro": "Die Zeigefinger greifen nach oben: Der linke zum R, der rechte zum U. Beide starten von F und J und kehren dorthin zurück.\nJetzt kannst du schon richtige Wörter schreiben. Das macht Spaß!",
+  "lines": [
+   "uhr rad ruhe rufe",
+   "gras reis fluss ruf",
+   "ruhig riesig lehrer jahr",
+   "haar leer ihr ihre"
+  ],
+  "showShift": false
+ },
+ {
+  "group": "Obere Reihe",
+  "gi": 1,
+  "title": "Obere Reihe: T und Z",
+  "newKeys": "tz",
+  "drills": 3,
+  "intro": "Die Zeigefinger sind richtige Allrounder! Der linke Zeigefinger tippt auch das T, der rechte das Z. Sie wandern dafür ein Stück zur Mitte und gehen danach wieder zurück zu F und J.",
+  "lines": [
+   "tag tat gut hut",
+   "zeit ziel zahl zart",
+   "satz stuhl stadt start",
+   "zeigt tier stiel salat"
+  ],
+  "showShift": false
+ },
+ {
+  "group": "Obere Reihe",
+  "gi": 1,
+  "title": "Obere Reihe: W und O",
+  "newKeys": "wo",
+  "drills": 3,
+  "intro": "Mit dem Ringfinger tippst du links das W und rechts das O. Der Ringfinger geht dafür von S bzw. L nach oben und kommt danach zurück.",
+  "lines": [
+   "wer wo wie wir",
+   "wort ohr wolf tor",
+   "rot rost hose dose",
+   "rose gold wolle wiese",
+   "wolke wiege tod los"
+  ],
+  "showShift": false
+ },
+ {
+  "group": "Obere Reihe",
+  "gi": 1,
+  "title": "Obere Reihe: Q und P",
+  "newKeys": "qp",
+  "drills": 3,
+  "intro": "Die kleinen Finger sind wieder dran. Links tippt der kleine Finger das Q, rechts das P.\nWenn es am Anfang schwer ist, lass dir Zeit. Es wird mit jedem Mal leichter!",
+  "lines": [
+   "papa post pilz plus",
+   "paar puls pult pfeil",
+   "quark quelle quiz quer"
+  ],
+  "showShift": false
+ },
+ {
+  "group": "Obere Reihe",
+  "gi": 1,
+  "title": "Umlaute: Ä und Ü",
+  "newKeys": "äü",
+  "drills": 3,
+  "intro": "Rechts außen wohnen die Umlaute! Das Ä liegt neben dem Ö, das Ü neben dem P. Beide tippst du mit dem rechten kleinen Finger. Das Ö kennst du ja schon.",
+  "lines": [
+   "käse säge gäste hälfte",
+   "löse höre störe wörter",
+   "für tür lüge füllt",
+   "hüte güte süd rühre",
+   "wüste küsse tüte rüge"
+  ],
+  "showShift": false
+ },
+ {
+  "group": "Untere Reihe",
+  "gi": 2,
+  "title": "Untere Reihe: V und M",
+  "newKeys": "vm",
+  "drills": 3,
+  "intro": "Jetzt geht es in die untere Reihe. Die Finger greifen ein Stück nach unten. Links tippt der Zeigefinger das V, rechts das M. Deine Handgelenke bleiben dabei locker und ruhig.",
+  "lines": [
+   "vier vor viel voll",
+   "mal mir mehr mit",
+   "mut ruhm warm mehl",
+   "himmel vogel mager moor",
+   "mäuse vase voll"
+  ],
+  "showShift": false
+ },
+ {
+  "group": "Untere Reihe",
+  "gi": 2,
+  "title": "Untere Reihe: C und Komma",
+  "newKeys": "c,",
+  "drills": 3,
+  "intro": "Der linke Mittelfinger wandert nach unten zum C, der rechte Mittelfinger zum Komma. Nach einem Komma kommt immer eine Leertaste, die du mit dem Daumen drückst.",
+  "lines": [
+   "ich dich mich auch",
+   "euch ach dach lachs",
+   "schal schule schlug",
+   "milch kirche wuchs",
+   "ich, du, er, sie, es",
+   "viel, mehr, mal, so"
+  ],
+  "showShift": false
+ },
+ {
+  "group": "Untere Reihe",
+  "gi": 2,
+  "title": "Untere Reihe: X und Punkt",
+  "newKeys": "x.",
+  "drills": 3,
+  "intro": "Der linke Ringfinger tippt das X, der rechte Ringfinger den Punkt. Nach einem Punkt folgt ein Leerzeichen.",
+  "lines": [
+   "hexe text taxi fix",
+   "axt mix luxus reflex",
+   "das ist es. das war es.",
+   "ich lese. du liest.",
+   "sie lacht. wir auch.",
+   "er malt. sie malt."
+  ],
+  "showShift": false
+ },
+ {
+  "group": "Untere Reihe",
+  "gi": 2,
+  "title": "Untere Reihe: B und N",
+  "newKeys": "bn",
+  "drills": 3,
+  "intro": "Die Zeigefinger tippen B (links) und N (rechts). Sie wandern von F und J schräg nach unten und kommen danach wieder zurück.",
+  "lines": [
+   "bad bett baum blau",
+   "nase name nein bein",
+   "brot buch nacht rabe",
+   "sonne unten neben bunt",
+   "banane bibel nuss nebel"
+  ],
+  "showShift": false
+ },
+ {
+  "group": "Untere Reihe",
+  "gi": 2,
+  "title": "Untere Reihe: Y und Bindestrich",
+  "newKeys": "y-",
+  "drills": 2,
+  "intro": "Der linke kleine Finger tippt das Y, der rechte kleine Finger den Bindestrich. Das sind seltene Tasten, aber jetzt kennst du fast die ganze Tastatur!",
+  "lines": [
+   "yoga baby typ lady",
+   "system pony handy hobby",
+   "ypsilon mythos",
+   "ein-aus auf-ab hin-her",
+   "ja-nein so-so e-mail"
+  ],
+  "showShift": false
+ },
+ {
+  "group": "Spezial",
+  "gi": 3,
+  "title": "Große Buchstaben (Shift)",
+  "newKeys": "",
+  "drills": 0,
+  "intro": "Große Buchstaben schreibst du mit der Shift-Taste (Pfeil nach oben). Wichtig: Du nimmst immer den kleinen Finger der anderen Hand!\nLinker Buchstabe: rechte Shift-Taste. Rechter Buchstabe: linke Shift-Taste.\nErst Shift gedrückt halten, dann den Buchstaben tippen, dann beide loslassen.",
+  "lines": [
+   "Anna Emil Lisa Tom",
+   "Ben Mia Paul Nina",
+   "Jonas Hund Katze Haus",
+   "Berlin Wasser Apfel Baum",
+   "Öl Ärger Übung Ofen"
+  ],
+  "showShift": true
+ },
+ {
+  "group": "Spezial",
+  "gi": 3,
+  "title": "Das ß",
+  "newKeys": "ß",
+  "drills": 0,
+  "intro": "Das ß tippst du mit dem rechten kleinen Finger. Es liegt in der obersten Reihe, rechts neben der 0.",
+  "lines": [
+   "groß Fuß Spaß Straße",
+   "heiß weiß süß Gruß",
+   "Maß Soße Gruß Fleiß",
+   "Fußball Fuß Fuß Fuß"
+  ],
+  "showShift": false
+ },
+ {
+  "group": "Spezial",
+  "gi": 3,
+  "title": "Die Zahlen",
+  "newKeys": "1234567890",
+  "drills": 2,
+  "intro": "Die Zahlen stehen in der obersten Reihe. Jeder Finger bleibt bei seiner Spalte: Links sind es 1 (kleiner Finger), 2 (Ringfinger), 3 (Mittelfinger) sowie 4 und 5 (Zeigefinger). Rechts sind es 6 und 7 (Zeigefinger), 8, 9 und 0.",
+  "lines": [
+   "1 2 3 4 5 6 7 8 9 0",
+   "10 20 30 40 50",
+   "12 34 56 78 90",
+   "2024 1999 365 100"
+  ],
+  "showShift": false
+ },
+ {
+  "group": "Spezial",
+  "gi": 3,
+  "title": "Fragezeichen und Ausrufezeichen",
+  "newKeys": "?!",
+  "drills": 0,
+  "intro": "Jetzt lernst du ? und !. Beide brauchen die Shift-Taste. Das Fragezeichen liegt auf dem ß, das Ausrufezeichen auf der 1. Halte Shift immer mit dem kleinen Finger der anderen Hand.",
+  "lines": [
+   "Wer bist du?",
+   "Das ist toll!",
+   "Ich heiße Mia.",
+   "Wie geht es dir?",
+   "Super, das klappt!"
+  ],
+  "showShift": false
+ },
+ {
+  "group": "Spezial",
+  "gi": 3,
+  "title": "Kurze Sätze",
+  "newKeys": "",
+  "drills": 0,
+  "intro": "Du kennst jetzt alle Tasten! Hier kommen ganze Sätze. Achte auf den Großbuchstaben am Anfang und den Punkt am Ende.",
+  "lines": [
+   "Die Sonne scheint.",
+   "Mein Hund heißt Max.",
+   "Wir spielen im Garten.",
+   "Am Montag gehe ich zur Schule.",
+   "Im Sommer baden wir im See.",
+   "Der Mond leuchtet in der Nacht.",
+   "Ich lerne das Zehn-Finger-System."
+  ],
+  "showShift": false
+ },
+ {
+  "group": "Spezial",
+  "gi": 3,
+  "title": "Eine kleine Geschichte",
+  "newKeys": "",
+  "drills": 0,
+  "intro": "Eine kurze Geschichte zum Abtippen. Lies erst die Zeile und tippe dann in Ruhe. Du schaffst das!",
+  "lines": [
+   "Es war einmal ein kleiner Hase.",
+   "Er hieß Hugo und liebte Möhren.",
+   "Jeden Morgen hüpfte er los.",
+   "Im Wald traf er seine Freunde.",
+   "Zusammen spielten sie Verstecken.",
+   "Am Abend schliefen alle ein.",
+   "Das Ende."
+  ],
+  "showShift": false
+ },
+ {
+  "group": "Spezial",
+  "gi": 3,
+  "title": "Zungenbrecher",
+  "newKeys": "",
+  "drills": 0,
+  "intro": "Zum Schluss gibt es Spaß: Zungenbrecher! Sprich sie leise mit, während du tippst. Wichtiger als Tempo ist, dass du keinen Fehler machst.",
+  "lines": [
+   "Fischers Fritz fischt frische Fische.",
+   "Blaukraut bleibt Blaukraut.",
+   "Brautkleid bleibt Brautkleid.",
+   "Hinter Hermanns Haus hängen Hemden."
+  ],
+  "showShift": false
+ }
+];
+var NS = 'http://www.w3.org/2000/svg';
+
+/* ---------- kleine Helfer ---------- */
+function $(id) { return document.getElementById(id); }
+function svg(name, attrs, parent) {
+  var e = document.createElementNS(NS, name);
+  for (var k in attrs) { if (attrs.hasOwnProperty(k)) e.setAttribute(k, attrs[k]); }
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function el(tag, cls, text, parent) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== null && text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function rnd(n) { return Math.floor(Math.random() * n); }
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+function isLetter(c) { return /[a-zäöüA-ZÄÖÜ]/.test(c); }
+
+/* ---------- Lerninhalte: bereits bekannte Buchstaben je Lektion ---------- */
+(function () {
+  var known = '';
+  LESSONS.forEach(function (l) {
+    l.prev = known;
+    for (var i = 0; i < l.newKeys.length; i++) {
+      var c = l.newKeys.charAt(i);
+      if (isLetter(c)) known += c.toLowerCase();
+    }
+  });
+})();
+
+/* ---------- Tastaturlayout (QWERTZ) + Fingerzuordnung ---------- */
+var FINGER_ACC = ['linken kleinen Finger', 'linken Ringfinger', 'linken Mittelfinger', 'linken Zeigefinger',
+  'rechten Zeigefinger', 'rechten Mittelfinger', 'rechten Ringfinger', 'rechten kleinen Finger', 'Daumen'];
+var FCOL = ['#ffbecd', '#ffd6a0', '#fff4a0', '#b0e8b0', '#a0e2f0', '#b0c4f8', '#d4b2ee', '#f4b0d8', '#dee0e4'];
+var GROUP_COL = ['#3caa5a', '#3c82d7', '#eb8c28', '#965ac8'];
+var KEYS = [], LSHIFT, RSHIFT, SPACE;
+
+function T(c, s, f) {
+  return { ch: c, shift: s, finger: f, w: 1, typable: true, label: /[a-zäöü]/.test(c) ? c.toUpperCase() : c };
+}
+function L(c, f) { return T(c, c.toUpperCase(), f); }
+function SP(label, w) { return { label: label, w: w, finger: -1, typable: false }; }
+function SH(w, f) { return { label: 'Shift', w: w, finger: f, isShift: true, typable: false }; }
+function row(y, arr) {
+  var x = 0;
+  arr.forEach(function (k) { k.x = x; k.y = y; x += k.w; KEYS.push(k); });
+}
+row(0, [T('^', '°', 0), T('1', '!', 0), T('2', '"', 1), T('3', '§', 2), T('4', '$', 3), T('5', '%', 3),
+  T('6', '&', 4), T('7', '/', 4), T('8', '(', 5), T('9', ')', 6), T('0', '=', 7), T('ß', '?', 7), T('´', '`', 7), SP('←', 2)]);
+row(1, [SP('Tab', 1.5), L('q', 0), L('w', 1), L('e', 2), L('r', 3), L('t', 3), L('z', 4), L('u', 4),
+  L('i', 5), L('o', 6), L('p', 7), L('ü', 7), T('+', '*', 7), SP('Enter', 1.5)]);
+row(2, [SP('Caps', 1.75), L('a', 0), L('s', 1), L('d', 2), L('f', 3), L('g', 3), L('h', 4), L('j', 4),
+  L('k', 5), L('l', 6), L('ö', 7), L('ä', 7), T('#', "'", 7), SP('Enter', 1.25)]);
+LSHIFT = SH(1.25, 0); RSHIFT = SH(2.75, 7);
+row(3, [LSHIFT, T('<', '>', 0), L('y', 0), L('x', 1), L('c', 2), L('v', 3), L('b', 3), L('n', 4), L('m', 4),
+  T(',', ';', 5), T('.', ':', 6), T('-', '_', 7), RSHIFT]);
+SPACE = { label: '', ch: ' ', shift: ' ', w: 6.25, finger: 8, typable: true };
+row(4, [SP('Strg', 1.25), SP('Cmd', 1.25), SP('Alt', 1.25), SPACE, SP('Alt Gr', 1.25), SP('Cmd', 1.25),
+  SP('Menü', 1.25), SP('Strg', 1.25)]);
+
+function find(c) {
+  var i, k;
+  for (i = 0; i < KEYS.length; i++) { k = KEYS[i]; if (k.typable && k.ch === c) return { key: k, shift: false }; }
+  for (i = 0; i < KEYS.length; i++) { k = KEYS[i]; if (k.typable && k.shift === c) return { key: k, shift: true }; }
+  return null;
+}
+function shiftFor(k) { return (k.finger >= 0 && k.finger <= 3) ? RSHIFT : LSHIFT; }
+function keyName(c) {
+  switch (c) {
+    case ' ': return 'die Leertaste';
+    case ',': return 'das Komma';
+    case '.': return 'der Punkt';
+    case '-': return 'der Bindestrich';
+    case '?': return 'das Fragezeichen';
+    case '!': return 'das Ausrufezeichen';
+    case 'ß': return 'das ß';
+  }
+  if (/[0-9]/.test(c)) return 'die Zahl ' + c;
+  if (isLetter(c) && c !== c.toLowerCase()) return 'das große ' + c;
+  if (isLetter(c)) return 'die Taste ' + c.toUpperCase();
+  return 'das Zeichen ' + c;
+}
+
+/* ---------- Tastatur-Grafik ---------- */
+var kbSvg = svg('svg', { viewBox: '0 0 15 5', preserveAspectRatio: 'xMidYMid meet' }, $('kb'));
+KEYS.forEach(function (k) {
+  var g = svg('g', {}, kbSvg);
+  k.rect = svg('rect', { x: k.x + 0.04, y: k.y + 0.04, width: k.w - 0.08, height: 0.92, rx: 0.14 }, g);
+  if (k.label) {
+    var t = svg('text', {
+      x: k.x + k.w / 2, y: k.y + 0.5, dy: '0.35em', 'text-anchor': 'middle',
+      'font-size': k.typable ? 0.38 : 0.25, 'font-weight': k.typable ? 700 : 400,
+      fill: k.finger >= 0 ? '#28303f' : '#6e7684',
+      'font-family': '-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif'
+    }, g);
+    t.textContent = k.label;
+  }
+  if (k.typable && (k.ch === 'f' || k.ch === 'j')) {
+    svg('rect', { x: k.x + k.w / 2 - 0.13, y: k.y + 0.78, width: 0.26, height: 0.04, fill: '#5a6476' }, g);
+  }
+});
+var kbTarget = null, kbShift = null, kbWrong = null, kbMarked = [];
+function paintKeys() {
+  KEYS.forEach(function (k) {
+    var colored = k.finger >= 0 && (k.typable || k.isShift);
+    var fill = colored ? FCOL[k.finger] : '#e6eaf0', stroke = '#808a98', sw = 0.035;
+    if (kbMarked.indexOf(k) >= 0) { stroke = '#1e4096'; sw = 0.08; }
+    if (k === kbShift) { fill = '#78b8ff'; stroke = '#1446a0'; sw = 0.09; }
+    if (k === kbTarget) { fill = '#ffcd28'; stroke = '#be5a00'; sw = 0.1; }
+    if (k === kbWrong) { fill = '#ff7676'; stroke = '#b41e1e'; sw = 0.09; }
+    k.rect.setAttribute('fill', fill);
+    k.rect.setAttribute('stroke', stroke);
+    k.rect.setAttribute('stroke-width', sw);
+  });
+}
+function setMarked(chars, shifts) {
+  kbMarked = [];
+  for (var i = 0; i < chars.length; i++) {
+    var f = find(chars.charAt(i).toLowerCase());
+    if (f && kbMarked.indexOf(f.key) < 0) kbMarked.push(f.key);
+  }
+  if (shifts) { kbMarked.push(LSHIFT); kbMarked.push(RSHIFT); }
+  paintKeys();
+}
+function setTarget(c) {
+  var f = find(c);
+  kbTarget = f ? f.key : null;
+  kbShift = (f && f.shift) ? shiftFor(f.key) : null;
+  paintKeys();
+}
+function clearTarget() { kbTarget = null; kbShift = null; paintKeys(); }
+
+/* ---------- Hände ---------- */
+var handsSvg = svg('svg', { viewBox: '0 0 566 112', preserveAspectRatio: 'xMidYMid meet' }, $('hands'));
+var TOPS = [22, 8, 2, 8, 8, 2, 8, 22, 42];
+var fingerRects = {};
+function buildHand(ox, left) {
+  var order = left ? [0, 1, 2, 3, 8] : [8, 4, 5, 6, 7];
+  order.forEach(function (f, i) {
+    var r = svg('rect', { x: ox + i * 51, y: TOPS[f], width: 44, height: 80 - TOPS[f], rx: 20 }, handsSvg);
+    (fingerRects[f] = fingerRects[f] || []).push(r);
+  });
+  svg('rect', { x: ox, y: 62, width: 248, height: 50, rx: 18, fill: '#ffecda', stroke: '#96827a', 'stroke-width': 1.5 }, handsSvg);
+  var t = svg('text', { x: ox + 124, y: 92, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: '#78645a',
+    'font-family': '-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif' }, handsSvg);
+  t.textContent = left ? 'Linke Hand' : 'Rechte Hand';
+}
+buildHand(0, true);
+buildHand(318, false);
+function paintHands(active, sf) {
+  for (var f = 0; f < 9; f++) {
+    (fingerRects[f] || []).forEach(function (r) {
+      var fill = FCOL[f], stroke = '#78808e', sw = 1.5;
+      if (f === sf && f !== active) { fill = '#78b8ff'; stroke = '#1446a0'; sw = 3; }
+      if (f === active) { fill = '#ffcd28'; stroke = '#be5a00'; sw = 3.5; }
+      r.setAttribute('fill', fill);
+      r.setAttribute('stroke', stroke);
+      r.setAttribute('stroke-width', sw);
+    });
+  }
+}
+paintHands(-1, -1);
+
+/* ---------- Sterne ---------- */
+function starSvg(n, size) {
+  var s = svg('svg', { width: size * 3 + 8, height: size, viewBox: '0 0 ' + (size * 3 + 8) + ' ' + size });
+  for (var i = 0; i < 3; i++) {
+    var cx = size / 2 + i * (size + 4), cy = size / 2, R = size / 2 - 1.5, pts = [];
+    for (var j = 0; j < 10; j++) {
+      var a = -Math.PI / 2 + j * Math.PI / 5, rr = (j % 2 === 0) ? R : R * 0.45;
+      pts.push((cx + Math.cos(a) * rr).toFixed(1) + ',' + (cy + Math.sin(a) * rr).toFixed(1));
+    }
+    var on = i < n;
+    svg('polygon', { points: pts.join(' '), fill: on ? '#ffc828' : '#e8ecf2',
+      stroke: on ? '#d69600' : '#bcc2ce', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, s);
+  }
+  return s;
+}
+
+/* ---------- Speichern / Laden ---------- */
+var stars = [], savedLast = -1, memStore = null;
+LESSONS.forEach(function () { stars.push(0); });
+
+function buildData() {
+  return { app: 'zehnfinger', v: 1, stars: stars.slice(), last: current < 0 ? 0 : current, saved: new Date().toISOString() };
+}
+function applyData(d) {
+  if (!d || !d.stars || typeof d.stars.length !== 'number') return false;
+  for (var i = 0; i < LESSONS.length; i++) {
+    var v = parseInt(d.stars[i], 10);
+    stars[i] = (v >= 0 && v <= 3) ? v : 0;
+  }
+  if (typeof d.last === 'number' && d.last >= 0 && d.last < LESSONS.length) savedLast = d.last;
+  return true;
+}
+function saveData() {
+  var json = JSON.stringify(buildData());
+  memStore = json;
+  try { localStorage.setItem(STORE_KEY, json); return true; } catch (e) { return false; }
+}
+function loadData() {
+  var raw = null;
+  try { raw = localStorage.getItem(STORE_KEY); } catch (e) { raw = null; }
+  if (raw) { try { applyData(JSON.parse(raw)); } catch (e2) { /* defekte Daten ignorieren */ } }
+}
+function setSaved(text) { $('saved').textContent = text; }
+function doSave() {
+  var ok = saveData();
+  var d = new Date();
+  setSaved(ok ? 'Fortschritt gespeichert um ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ' Uhr'
+              : 'Speichern auf diesem Gerät nicht möglich!');
+  return ok;
+}
+
+/* ---------- Zustand ---------- */
+var current = -1, state = 'info';
+var lines = [], lineIdx = 0, pos = 0, correct = 0, errors = 0, started = false, t0 = 0;
+var spans = [], flashTimer = null, statTimer = null;
+var MONO = 'Menlo,"SF Mono",Consolas,"Courier New",monospace';
+var monoRatio = 0.6;
+(function () {
+  try {
+    var ctx = document.createElement('canvas').getContext('2d');
+    ctx.font = 'bold 100px ' + MONO;
+    var w = ctx.measureText('M').width / 100;
+    if (w > 0.3 && w < 1) monoRatio = w;
+  } catch (e) { /* Standardwert */ }
+})();
+
+/* ---------- Übungszeilen ---------- */
+function lettersDigits(s) {
+  var r = '';
+  for (var i = 0; i < s.length; i++) { if (/[a-zäöü0-9]/i.test(s.charAt(i))) r += s.charAt(i).toLowerCase(); }
+  return r;
+}
+function drillToken(nk, pool) {
+  var len = rnd(2) === 0 ? 3 : 4;
+  var a = nk.charAt(rnd(nk.length)), b = nk.charAt(rnd(nk.length));
+  if (a === b) b = pool.charAt(rnd(pool.length));
+  var mode = rnd(4), sb = '';
+  for (var i = 0; i < len; i++) {
+    if (mode === 0) sb += a;
+    else if (mode === 1) sb += (i % 2 === 0 ? a : b);
+    else sb += (i === 0 ? a : pool.charAt(rnd(pool.length)));
+  }
+  return sb;
+}
+function drillLine(l, nk) {
+  var pool = nk + nk + nk;
+  if (!/[0-9]/.test(nk.charAt(0))) pool += lettersDigits(l.prev);
+  var line = '';
+  while (true) {
+    var t = drillToken(nk, pool);
+    if (line.length + t.length + (line.length > 0 ? 1 : 0) > 26) break;
+    if (line.length > 0) line += ' ';
+    line += t;
+    if (line.length >= 21) break;
+  }
+  return line;
+}
+function buildLines(l) {
+  var res = [], nk = lettersDigits(l.newKeys);
+  if (nk.length > 0) { for (var i = 0; i < l.drills; i++) res.push(drillLine(l, nk)); }
+  return res.concat(l.lines);
+}
+
+/* ---------- Anzeige: Karte ---------- */
+function showMessage(title, text, starCount) {
+  $('typing').style.display = 'none';
+  var box = $('msg');
+  box.style.display = 'flex';
+  box.innerHTML = '';
+  el('h2', null, title, box);
+  if (starCount >= 0) {
+    var sw = el('div', 'stars', null, box);
+    sw.appendChild(starSvg(starCount, 40));
+  }
+  var tx = el('div', 'mtext', null, box);
+  text.split('\n').forEach(function (p) { if (p.length) el('p', null, p, tx); });
+  fitMessage();
+}
+function fitMessage() {
+  var tx = document.querySelector('#msg .mtext');
+  if (!tx || $('msg').style.display === 'none') return;
+  var fs = 21;
+  tx.style.fontSize = fs + 'px';
+  while (tx.scrollHeight > tx.clientHeight + 1 && fs > 12) { fs -= 0.5; tx.style.fontSize = fs + 'px'; }
+}
+function renderLine() {
+  var cur = lines[lineIdx];
+  var card = $('card');
+  var avail = card.clientWidth - 48;
+  var fs = Math.min(46, avail / (cur.length * monoRatio));
+  fs = Math.max(fs, 14);
+  var cw = fs * monoRatio;
+  var box = $('line');
+  box.innerHTML = '';
+  box.style.fontSize = fs + 'px';
+  box.style.height = Math.round(fs * 1.4) + 'px';
+  spans = [];
+  for (var i = 0; i < cur.length; i++) {
+    var ch = cur.charAt(i);
+    var s = el('span', 'ch' + (ch === ' ' ? ' sp' : ''), ch === ' ' ? '\u00a0' : ch, box);
+    s.style.width = cw.toFixed(2) + 'px';
+    spans.push(s);
+  }
+  var pv = $('prev');
+  pv.innerHTML = '';
+  for (var n = 1; n <= 2; n++) {
+    if (lineIdx + n < lines.length) el('div', null, lines[lineIdx + n], pv);
+  }
+  $('meta').textContent = 'Zeile ' + (lineIdx + 1) + ' von ' + lines.length;
+  paintPos();
+}
+function paintPos() {
+  for (var i = 0; i < spans.length; i++) {
+    var base = 'ch' + (lines[lineIdx].charAt(i) === ' ' ? ' sp' : '');
+    spans[i].className = base + (i < pos ? ' done' : (i === pos ? ' cur' : ''));
+  }
+}
+function totalChars() { var n = 0; lines.forEach(function (l) { n += l.length; }); return n; }
+function typedChars() { var n = 0; for (var i = 0; i < lineIdx; i++) n += lines[i].length; return n + pos; }
+
+/* ---------- Ablauf ---------- */
+function setButtons(start, restartText, next) {
+  $('btnStart').style.display = start ? '' : 'none';
+  $('btnRestart').style.display = restartText ? '' : 'none';
+  if (restartText) $('btnRestart').textContent = restartText;
+  $('btnNext').style.display = next ? '' : 'none';
+}
+function stopTimers() {
+  if (statTimer) { clearInterval(statTimer); statTimer = null; }
+  if (flashTimer) { clearTimeout(flashTimer); flashTimer = null; }
+  $('typing').classList.remove('err');
+}
+function showLesson(idx) {
+  if (idx < 0 || idx >= LESSONS.length) return;
+  current = idx;
+  var l = LESSONS[idx];
+  state = 'info';
+  stopTimers();
+  showMessage('Lektion ' + (idx + 1) + ': ' + l.title, l.intro, -1);
+  kbWrong = null;
+  clearTarget();
+  setMarked(l.newKeys, l.showShift);
+  paintHands(-1, -1);
+  $('bar').style.width = '0%';
+  $('stats').textContent = '';
+  $('hint').textContent = (l.newKeys.length > 0 || l.showShift)
+    ? 'Die neuen Tasten sind auf der Tastatur markiert. Tippe auf „Los geht’s!“ oder drücke Enter.'
+    : 'Lies dir die Erklärung in Ruhe durch. Dann tippe auf „Los geht’s!“ oder drücke Enter.';
+  setButtons(true, null, false);
+  saveData();
+}
+function startExercise() {
+  if (current < 0) return;
+  lines = buildLines(LESSONS[current]);
+  lineIdx = 0; pos = 0; correct = 0; errors = 0; started = false; t0 = 0;
+  state = 'typing';
+  stopTimers();
+  $('msg').style.display = 'none';
+  $('typing').style.display = 'block';
+  kbWrong = null;
+  setMarked('', false);
+  $('bar').style.width = '0%';
+  setButtons(false, 'Abbrechen  (Esc)', false);
+  renderLine();
+  updateTarget();
+  updateStats();
+  statTimer = setInterval(updateStats, 500);
+}
+function curChar() { return lines[lineIdx].charAt(pos); }
+function describeTarget(c) {
+  var f = find(c);
+  if (!f) return 'Schreibe das Zeichen: ' + c;
+  if (c === ' ') return 'Als Nächstes: die Leertaste – drücke sie mit dem Daumen.';
+  var text = 'Als Nächstes: ' + keyName(c) + ' – nimm den ' + FINGER_ACC[f.key.finger] + '.';
+  if (f.shift) {
+    var sk = shiftFor(f.key);
+    text = 'Als Nächstes: ' + keyName(c) + ' – halte Shift mit dem ' + FINGER_ACC[sk.finger] +
+      ' und tippe mit dem ' + FINGER_ACC[f.key.finger] + '.';
+  }
+  return text;
+}
+function updateTarget() {
+  var c = curChar();
+  setTarget(c);
+  var f = find(c);
+  if (f) paintHands(f.key.finger, f.shift ? shiftFor(f.key).finger : -1);
+  else paintHands(-1, -1);
+  $('hint').textContent = describeTarget(c);
+}
+function updateStats() {
+  if (state !== 'typing') return;
+  var total = correct + errors;
+  var acc = total > 0 ? Math.round(100 * correct / total) : 100;
+  var tempo = '–';
+  var secs = started ? (Date.now() - t0) / 1000 : 0;
+  if (started && secs >= 4) tempo = String(Math.round(correct / (secs / 60)));
+  $('stats').textContent = 'Fehler: ' + errors + '      Genauigkeit: ' + acc + ' %\nTempo: ' + tempo + ' Anschläge pro Minute';
+}
+function clearFlash() {
+  if (flashTimer) { clearTimeout(flashTimer); flashTimer = null; }
+  $('typing').classList.remove('err');
+  if (kbWrong) { kbWrong = null; paintKeys(); }
+}
+function handleChar(c, capsOn) {
+  if (state === 'info') { if (c === '\r') startExercise(); return; }
+  if (state === 'done') {
+    if (c === '\r') { showLesson(current + 1 < LESSONS.length ? current + 1 : current); }
+    else if (c === '\x1b') { showLesson(current); }
+    return;
+  }
+  if (c === '\x1b') { showLesson(current); return; }
+  if (c === '\r') return;
+
+  if (!started) { started = true; t0 = Date.now(); }
+  var expected = curChar();
+  if (c === expected) {
+    correct++;
+    clearFlash();
+    pos++;
+    var finished = false;
+    if (pos >= lines[lineIdx].length) {
+      lineIdx++; pos = 0;
+      if (lineIdx >= lines.length) finished = true; else renderLine();
+    } else { paintPos(); }
+    $('bar').style.width = (100 * typedChars() / totalChars()).toFixed(1) + '%';
+    if (finished) { finishExercise(); return; }
+    updateTarget();
+  } else {
+    errors++;
+    $('typing').classList.add('err');
+    var f = find(c);
+    kbWrong = f ? f.key : null;
+    paintKeys();
+    if (flashTimer) clearTimeout(flashTimer);
+    flashTimer = setTimeout(clearFlash, 450);
+    var msg = 'Hoppla, nicht schlimm! Suche die gelb leuchtende Taste und versuche es noch einmal.';
+    if (c.toLowerCase() === expected.toLowerCase() && c !== expected) {
+      msg = (expected !== expected.toLowerCase())
+        ? 'Fast! Hier brauchst du einen großen Buchstaben: Halte Shift mit dem kleinen Finger der anderen Hand.'
+        : 'Fast! Hier brauchst du einen kleinen Buchstaben.' + (capsOn ? ' Die Feststelltaste (Caps Lock) ist an – drücke sie einmal.' : '');
+    }
+    $('hint').textContent = msg;
+  }
+  updateStats();
+}
+function finishExercise() {
+  var secs = Math.max((Date.now() - t0) / 1000, 1);
+  stopTimers();
+  state = 'done';
+  var total = correct + errors;
+  var acc = total > 0 ? 100 * correct / total : 100;
+  var earned = acc >= 95 ? 3 : (acc >= 85 ? 2 : 1);
+  if (earned > stars[current]) stars[current] = earned;
+  var perMin = Math.round(correct / (secs / 60));
+  var verdict = earned === 3 ? 'Fantastisch! Fast alles war richtig – du bist ein echter Tastatur-Profi.'
+    : (earned === 2 ? 'Sehr gut gemacht! Mit etwas Übung wird es noch sicherer.'
+      : 'Gut, dass du drangeblieben bist! Üben macht den Meister. Versuche es gern noch einmal – langsam und genau.');
+  var text = 'Du hast ' + correct + ' Zeichen geschrieben.\n' +
+    'Genauigkeit: ' + Math.round(acc) + ' %      Fehler: ' + errors + '      Tempo: ' + perMin + ' Anschläge pro Minute\n' +
+    verdict + '\n' +
+    'Am Anfang zählt nicht die Geschwindigkeit, sondern dass du die richtigen Finger benutzt.';
+  showMessage('Geschafft!', text, earned);
+  clearTarget();
+  paintHands(-1, -1);
+  $('bar').style.width = '100%';
+  $('stats').textContent = '';
+  var hasNext = current + 1 < LESSONS.length;
+  setButtons(false, 'Nochmal üben', hasNext);
+  $('hint').textContent = hasNext
+    ? 'Drücke Enter für die nächste Lektion oder Esc, um die Erklärung noch einmal zu lesen.'
+    : 'Du hast alle Lektionen geschafft – herzlichen Glückwunsch! Mit Esc kommst du zurück zur Erklärung.';
+  doSave();
+}
+
+/* ---------- Eingaben ---------- */
+function overlayOpen() { return $('drawer').classList.contains('open') || $('dlg').classList.contains('open'); }
+function closeOverlays() {
+  $('drawer').classList.remove('open'); $('dlg').classList.remove('open');
+  try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) { /* egal */ }
+}
+
+document.addEventListener('keydown', function (e) {
+  if (overlayOpen()) {
+    if (e.key === 'Escape') { closeOverlays(); e.preventDefault(); }
+    return;
+  }
+  if (e.metaKey || e.ctrlKey) {
+    if (e.key === 's' || e.key === 'S') { e.preventDefault(); doSave(); }
+    return;
+  }
+  var k = e.key, c = null;
+  if (k === 'Enter') c = '\r';
+  else if (k === 'Escape') c = '\x1b';
+  else if (k && k.length === 1) c = k;
+  else return;
+  e.preventDefault();
+  if (e.repeat) return;
+  var caps = false;
+  try { caps = !!(e.getModifierState && e.getModifierState('CapsLock')); } catch (err) { caps = false; }
+  handleChar(c, caps);
+}, false);
+document.addEventListener('keyup', function (e) {
+  if (!overlayOpen() && (e.key === ' ' || e.key === 'Enter')) e.preventDefault();
+}, false);
+
+function tap(id, fn) {
+  $(id).addEventListener('click', function () { this.blur(); fn(); }, false);
+}
+tap('btnStart', startExercise);
+tap('btnRestart', function () { if (state === 'typing') showLesson(current); else startExercise(); });
+tap('btnNext', function () { if (current + 1 < LESSONS.length) showLesson(current + 1); });
+tap('btnLessons', openLessons);
+tap('btnProgress', openProgress);
+tap('btnFull', toggleFullscreen);
+tap('bannerClose', function () {
+  $('banner').classList.remove('show');
+  try { localStorage.setItem(BANNER_KEY, '1'); } catch (e) { /* egal */ }
+  layout();
+});
+Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) {
+  b.addEventListener('click', closeOverlays, false);
+});
+['drawer', 'dlg'].forEach(function (id) {
+  $(id).addEventListener('click', function (e) { if (e.target === this) closeOverlays(); }, false);
+});
+
+/* ---------- Lektionsübersicht ---------- */
+function openLessons() {
+  var box = $('lessonList');
+  box.innerHTML = '';
+  var lastGroup = null, grid = null;
+  LESSONS.forEach(function (l, i) {
+    if (l.group !== lastGroup) {
+      lastGroup = l.group;
+      el('div', 'grp', l.group, box);
+      grid = el('div', 'grid', null, box);
+    }
+    var b = el('button', 'lcard' + (i === current ? ' cur' : ''), null, grid);
+    b.type = 'button';
+    b.tabIndex = -1;
+    var n = el('span', 'num', String(i + 1), b);
+    n.style.background = GROUP_COL[l.gi] || GROUP_COL[3];
+    var t = el('span', 't', l.title, b);
+    el('small', null, l.group, t);
+    b.appendChild(starSvg(stars[i], 17));
+    b.addEventListener('click', function () { closeOverlays(); showLesson(i); }, false);
+  });
+  $('drawer').classList.add('open');
+}
+
+/* ---------- Fortschritts-Dialog ---------- */
+function refreshProgress(msg) {
+  var sum = 0;
+  stars.forEach(function (s) { sum += s; });
+  $('dlgInfo').textContent = 'Gesammelte Sterne: ' + sum + ' von ' + (LESSONS.length * 3) + '  ·  Lektion ' + (current + 1) + ' von ' + LESSONS.length;
+  $('code').value = JSON.stringify(buildData());
+  $('dlgmsg').textContent = msg || '';
+}
+function openProgress() { refreshProgress(''); $('dlg').classList.add('open'); }
+function importText(txt) {
+  try {
+    var d = JSON.parse(txt);
+    if (!applyData(d)) throw new Error('format');
+    saveData();
+    refreshProgress('Fortschritt wurde geladen.');
+    if (savedLast >= 0) showLesson(savedLast);
+    return true;
+  } catch (e) {
+    $('dlgmsg').textContent = 'Das hat leider nicht geklappt: Die Sicherung ist ungültig.';
+    return false;
+  }
+}
+$('dSave').addEventListener('click', function () {
+  var ok = doSave();
+  refreshProgress(ok ? 'Fortschritt wurde gespeichert.' : 'Speichern auf diesem Gerät ist nicht möglich.');
+}, false);
+$('dExport').addEventListener('click', function () {
+  try {
+    var blob = new Blob([JSON.stringify(buildData(), null, 1)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'zehnfinger-fortschritt.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+    refreshProgress('Sicherung wurde erstellt.');
+  } catch (e) { refreshProgress('Datei-Sicherung nicht möglich – bitte den Code unten kopieren.'); }
+}, false);
+$('dImport').addEventListener('click', function () { $('fileIn').click(); }, false);
+$('fileIn').addEventListener('change', function () {
+  var f = this.files && this.files[0];
+  if (!f) return;
+  var r = new FileReader();
+  r.onload = function () { importText(String(r.result)); };
+  r.readAsText(f);
+  this.value = '';
+}, false);
+$('dApply').addEventListener('click', function () { importText($('code').value); }, false);
+$('dReset').addEventListener('click', function () {
+  if (window.confirm('Wirklich den gesamten Fortschritt löschen?')) {
+    for (var i = 0; i < stars.length; i++) stars[i] = 0;
+    saveData();
+    refreshProgress('Fortschritt wurde zurückgesetzt.');
+    showLesson(0);
+  }
+}, false);
+
+/* ---------- Vollbild / Installation ---------- */
+function isStandalone() {
+  return window.navigator.standalone === true ||
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+    (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches);
+}
+function toggleFullscreen() {
+  var d = document, root = d.documentElement;
+  var req = root.requestFullscreen || root.webkitRequestFullscreen;
+  var exit = d.exitFullscreen || d.webkitExitFullscreen;
+  var isFs = d.fullscreenElement || d.webkitFullscreenElement;
+  try {
+    if (!isFs && req) req.call(root);
+    else if (isFs && exit) exit.call(d);
+    else { $('banner').classList.add('show'); layout(); }
+  } catch (e) { $('banner').classList.add('show'); layout(); }
+}
+
+/* ---------- Layout ---------- */
+function layout() {
+  document.documentElement.style.setProperty('--vh', (window.innerHeight / 100) + 'px');
+  if (state === 'typing') renderLine(); else fitMessage();
+}
+window.addEventListener('resize', layout, false);
+window.addEventListener('orientationchange', function () { setTimeout(layout, 250); }, false);
+document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, false);
+
+/* ---------- Speichern beim Schließen / Wechseln ---------- */
+document.addEventListener('visibilitychange', function () { if (document.hidden) saveData(); }, false);
+window.addEventListener('pagehide', saveData, false);
+
+/* ---------- Start ---------- */
+loadData();
+if (isStandalone()) {
+  document.documentElement.className += ' standalone';
+  $('btnFull').style.display = 'none';
+} else {
+  var seen = null;
+  try { seen = localStorage.getItem(BANNER_KEY); } catch (e) { seen = null; }
+  if (!seen) $('banner').classList.add('show');
+}
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* egal */ }
+layout();
+
+var start = 0;
+for (var i = 0; i < stars.length; i++) { start = i; if (stars[i] === 0) break; }
+if (savedLast >= 0 && savedLast < LESSONS.length) start = savedLast;
+showLesson(start);
+layout();
+
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* offline-Betrieb optional */ });
+  });
+}
+})();
+</script>
+</body>
+</html>
